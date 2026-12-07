@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "author": "BTL He Thong IoT - Giam Sat Kho Lanh",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 40,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -30,
+      "left": -170,
+      "attrs": {
+        "temperature": "-18.5",
+        "humidity": "82"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "doorSw",
+      "top": 170,
+      "left": -160,
+      "attrs": {
+        "value": "0"
+      }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -130,
+      "left": 140,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": 50,
+      "left": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rCooler",
+      "top": 80,
+      "left": 330,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledCooler",
+      "top": 40,
+      "left": 410,
+      "attrs": {
+        "color": "cyan",
+        "label": "Dan Lanh"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer1",
+      "top": 185,
+      "left": 180,
+      "attrs": {
+        "volume": "0.3"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rAlarm",
+      "top": 225,
+      "left": 295,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledAlarm",
+      "top": 185,
+      "left": 380,
+      "attrs": {
+        "color": "red",
+        "label": "Bao Dong"
+      }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "dht1:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "dht1:SDA", "esp:15", "green", [ "v0" ] ],
+    [ "doorSw:1", "esp:GND.1", "black", [ "v0" ] ],
+    [ "doorSw:2", "esp:13", "orange", [ "v0" ] ],
+    [ "doorSw:3", "esp:3V3", "red", [ "v0" ] ],
+    [ "lcd1:VCC", "esp:5V", "red", [ "v0" ] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "lcd1:SDA", "esp:21", "purple", [ "v0" ] ],
+    [ "lcd1:SCL", "esp:22", "blue", [ "v0" ] ],
+    [ "relay1:VCC", "esp:5V", "red", [ "v0" ] ],
+    [ "relay1:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "relay1:IN", "esp:26", "cyan", [ "v0" ] ],
+    [ "relay1:COM", "esp:5V", "red", [ "v0" ] ],
+    [ "relay1:NO", "rCooler:1", "cyan", [ "v0" ] ],
+    [ "rCooler:2", "ledCooler:A", "cyan", [ "v0" ] ],
+    [ "ledCooler:C", "esp:GND.2", "black", [ "v0" ] ],
+    [ "buzzer1:1", "esp:GND.1", "black", [ "v0" ] ],
+    [ "buzzer1:2", "esp:25", "yellow", [ "v0" ] ],
+    [ "esp:27", "rAlarm:1", "red", [ "v0" ] ],
+    [ "rAlarm:2", "ledAlarm:A", "red", [ "v0" ] ],
+    [ "ledAlarm:C", "esp:GND.1", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

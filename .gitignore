@@ -1,0 +1,12 @@
+# Node.js dependencies
+node_modules/
+npm-debug.log*
+
+# Local SQLite runtime database (chứa lịch sử chạy thử & Telegram Bot Token cá nhân)
+02-backend-server/data/*.sqlite
+02-backend-server/data/*.sqlite-*
+
+# OS & Editor temporary files
+.DS_Store
+Thumbs.db
+~$*.docx

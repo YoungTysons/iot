@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Giám Sát Nhiệt Độ Kho Lạnh IoT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">❄️</div>
+        <div>
+          <h1>HỆ THỐNG GIÁM SÁT & ĐIỀU KHIỂN KHO LẠNH IOT</h1>
+          <p class="subtitle">Mã kho: <strong id="warehouseIdText">KHO_DONG_01</strong> • Chuẩn truyền thông MQTT 2 chiều • Cập nhật lúc: <span id="lastUpdatedText">--:--:--</span></p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="badge" id="mqttBadge">
+          <span class="dot"></span>
+          <span id="mqttStatusText">MQTT: Đang kết nối...</span>
+        </div>
+        <div class="badge" id="deviceBadge">
+          <span class="dot"></span>
+          <span id="deviceStatusText">ESP32: Chờ tín hiệu...</span>
+        </div>
+        <a href="/api/export-csv" class="btn btn-outline">📥 Xuất Excel (.CSV)</a>
+      </div>
+    </header>
+
+    <!-- BANNER BÁO ĐỘNG KHẨN CẤP -->
+    <div id="alarmBanner" class="alarm-banner hidden">
+      <div class="alarm-banner-left">
+        <span class="alarm-icon">🚨</span>
+        <div>
+          <strong id="alarmTitle">PHÁT HIỆN SỰ CỐ KHO LẠNH!</strong>
+          <p id="alarmDesc">Nhiệt độ vượt ngưỡng an toàn hoặc cửa kho mở quá lâu.</p>
+        </div>
+      </div>
+      <button id="muteAlarmBtn" class="btn btn-danger-light">🔕 Tắt tiếng còi hú tại kho</button>
+    </div>
+
+    <!-- 4 THẺ CHỈ SỐ THỜI GIAN THỰC -->
+    <section class="kpi-grid">
+      <div class="card kpi-card" id="tempCard">
+        <div class="kpi-header">
+          <span>🌡️ NHIỆT ĐỘ KHO LẠNH</span>
+          <span class="pill" id="tempStatePill">An toàn</span>
+        </div>
+        <div class="kpi-value"><span id="tempValue">--.-</span><small>°C</small></div>
+        <p class="kpi-meta" id="tempRangeText">Dải làm lạnh: -22°C → -16°C (Báo động &gt; -10°C)</p>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-header">
+          <span>💧 ĐỘ ẨM TƯƠNG ĐỐI</span>
+          <span class="pill pill-info">Chuỗi lạnh</span>
+        </div>
+        <div class="kpi-value"><span id="humidityValue">--.-</span><small>%</small></div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="humidityBar" style="width: 80%"></div>
+        </div>
+      </div>
+
+      <div class="card kpi-card" id="doorCard">
+        <div class="kpi-header">
+          <span>🚪 CẢM BIẾN CỬA KHO</span>
+          <span class="pill" id="doorPill">Đóng kín</span>
+        </div>
+        <div class="kpi-value kpi-text" id="doorStatusValue">ĐANG ĐÓNG</div>
+        <p class="kpi-meta" id="doorDurationText">Thời gian mở liên tục: 0 giây</p>
+      </div>
+
+      <div class="card kpi-card" id="compressorCard">
+        <div class="kpi-header">
+          <span>⚙️ MÁY NÉN DÀN LẠNH</span>
+          <span class="pill" id="compressorModePill">Chế độ: Tự động</span>
+        </div>
+        <div class="kpi-value kpi-text" id="compressorValue">ĐANG NGHỈ</div>
+        <p class="kpi-meta">Tự động đóng/ngắt Relay bảo vệ lốc máy</p>
+      </div>
+    </section>
+
+    <!-- BIỂU ĐỒ + ĐIỀU KHIỂN TỪ XA -->
+    <section class="main-grid">
+      <div class="card chart-card">
+        <div class="section-header">
+          <h2>📈 Biểu Đồ Biến Thiên Nhiệt Độ Thời Gian Thực</h2>
+          <span class="hint">Đường đứt nét đỏ là ngưỡng báo động nguy hiểm</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="tempChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card control-card">
+        <div class="section-header">
+          <h2>🎛️ Điều Khiển Từ Xa Xuống ESP32</h2>
+        </div>
+
+        <label class="field-label">Chọn nhanh chế độ bảo quản mẫu:</label>
+        <div class="preset-group">
+          <button type="button" class="preset-btn" data-min="-22" data-max="-16" data-alarm="-10">
+            🥩 Kho Đông (-22 ~ -16°C)
+          </button>
+          <button type="button" class="preset-btn" data-min="2" data-max="6" data-alarm="8">
+            💉 Kho Vắc-xin (2 ~ 6°C)
+          </button>
+          <button type="button" class="preset-btn" data-min="4" data-max="10" data-alarm="13">
+            🥬 Kho Mát (4 ~ 10°C)
+          </button>
+        </div>
+
+        <form id="controlForm" class="control-form">
+          <div class="input-row">
+            <div>
+              <label for="inputTempMin">Ngưỡng ngắt lạnh Min (°C)</label>
+              <input type="number" step="0.5" id="inputTempMin" value="-22" required />
+            </div>
+            <div>
+              <label for="inputTempMax">Ngưỡng bật lạnh Max (°C)</label>
+              <input type="number" step="0.5" id="inputTempMax" value="-16" required />
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div>
+              <label for="inputTempAlarm">Ngưỡng báo động nguy hiểm (°C)</label>
+              <input type="number" step="0.5" id="inputTempAlarm" value="-10" required />
+            </div>
+            <div>
+              <label for="inputCompressorMode">Chế độ máy nén dàn lạnh</label>
+              <select id="inputCompressorMode">
+                <option value="auto">Tự động theo nhiệt độ (Auto)</option>
+                <option value="on">Bật làm lạnh cưỡng bức (ON)</option>
+                <option value="off">Tắt dàn lạnh (OFF)</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary full-width">
+            🚀 Áp dụng &amp; Gửi lệnh xuống mạch Wokwi
+          </button>
+          <p id="controlFeedback" class="feedback-msg"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- NHẬT KÝ SỰ CỐ & CẤU HÌNH TELEGRAM -->
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="section-header">
+          <h2>📋 Nhật Ký Sự Cố &amp; Vận Hành (Lưu SQLite)</h2>
+        </div>
+        <div class="table-container">
+          <table class="events-table">
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Loại sự kiện</th>
+                <th>Chi tiết ghi nhận</th>
+              </tr>
+            </thead>
+            <tbody id="eventsTableBody">
+              <tr>
+                <td colspan="3" class="empty-cell">Chưa có sự kiện nào được ghi nhận.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>📲 Cảnh Báo Khẩn Cấp Qua Telegram Bot</h2>
+        </div>
+        <p class="telegram-guide">
+          Tự động gửi tin nhắn về điện thoại khi kho lạnh <strong>quá nhiệt</strong>, <strong>quên đóng cửa</strong> hoặc <strong>mất kết nối điện/mạng</strong>.
+        </p>
+        <form id="telegramForm" class="control-form">
+          <div>
+            <label for="tgBotToken">Telegram Bot Token (từ @BotFather)</label>
+            <input type="text" id="tgBotToken" placeholder="VD: 7123456789:AAH..." />
+          </div>
+          <div>
+            <label for="tgChatId">Telegram Chat ID người nhận</label>
+            <input type="text" id="tgChatId" placeholder="VD: 123456789" />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-outline">💾 Lưu cấu hình</button>
+            <button type="button" id="testTelegramBtn" class="btn btn-primary">📨 Gửi tin nhắn Test</button>
+          </div>
+          <p id="telegramFeedback" class="feedback-msg"></p>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
